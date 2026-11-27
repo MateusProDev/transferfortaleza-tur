@@ -69,6 +69,16 @@ Essas variáveis já devem estar configuradas se o projeto está funcionando:
 - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `ADMIN_EMAILS` (e-mails autorizados, separados por vírgula; variável somente do servidor)
+- `FIREBASE_ADMIN_SDK` (JSON completo da conta de serviço Firebase Admin; variável somente do servidor)
+
+As duas últimas variáveis são necessárias para o login administrativo e para
+criar/editar passeios e transfers. Configure `FIREBASE_ADMIN_SDK` como o JSON
+completo da conta de serviço nas variáveis criptografadas da Vercel; não envie
+esse conteúdo ao Git, ao navegador ou a conversas. Como alternativa, configure
+`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` no
+servidor. Use credenciais do mesmo projeto indicado por
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID`.
 
 ### Cloudinary
 - `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`
@@ -86,7 +96,9 @@ Essas variáveis já devem estar configuradas se o projeto está funcionando:
    - **Preview**: recomendado
    - **Development**: opcional
 5. Clique em **Save**
-6. **Importante**: Faça um novo deploy após configurar as variáveis
+6. **Importante**: Faça um novo deploy após configurar as variáveis. A criação
+   de conteúdo retorna erro de configuração se `ADMIN_EMAILS` ou as credenciais
+   do Firebase Admin estiverem ausentes ou inválidas.
 
 ## ✅ Checklist Antes da Campanha
 

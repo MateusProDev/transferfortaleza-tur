@@ -5,6 +5,7 @@ import { Upload, X, Loader2 } from "lucide-react";
 
 interface ImageUploadProps {
   onImageUpload: (url: string, altSuggestion?: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   currentImage?: string;
   currentAlt?: string;
   onAltChange?: (alt: string) => void;
@@ -13,8 +14,17 @@ interface ImageUploadProps {
   banner?: boolean;
 }
 
+interface ImageUploadResponse {
+  url?: string;
+  fileName?: string;
+  altSuggestion?: string;
+  error?: string;
+  details?: string;
+}
+
 export default function ImageUpload({
   onImageUpload,
+  onUploadingChange,
   currentImage,
   currentAlt = "",
   onAltChange,
@@ -32,10 +42,17 @@ export default function ImageUpload({
     setPreview(currentImage || "");
   }, [currentImage]);
 
+  const openFilePicker = () => {
+    if (!fileInputRef.current || uploading) return;
+    fileInputRef.current.value = "";
+    fileInputRef.current.click();
+  };
+
   const uploadFile = async (file: File) => {
     if (!file) return;
 
     setUploading(true);
+    onUploadingChange?.(true);
 
     try {
       const formData = new FormData();
@@ -46,19 +63,25 @@ export default function ImageUpload({
         body: formData,
       });
 
+      const data: ImageUploadResponse = await response.json();
       if (!response.ok) {
-        throw new Error("Upload failed");
+        const details = [data.error, data.details].filter(Boolean).join(": ");
+        throw new Error(details || `Falha no upload (HTTP ${response.status}).`);
       }
 
-      const data = await response.json();
+      if (!data.url) {
+        throw new Error("O servidor não retornou o endereço da imagem.");
+      }
+
       setPreview(data.url);
       setUploadedFileName(data.fileName || "");
       onImageUpload(data.url, data.altSuggestion);
     } catch (error) {
       console.error("Error uploading image:", error);
-      alert("Erro ao fazer upload da imagem");
+      alert(error instanceof Error ? error.message : "Não foi possível enviar a imagem.");
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
@@ -115,12 +138,26 @@ export default function ImageUpload({
             <button
               type="button"
               onClick={handleRemove}
+              disabled={uploading}
               aria-label="Remover imagem"
               className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-full"
             >
               <X size={16} />
             </button>
           </div>
+          <button
+            type="button"
+            onClick={openFilePicker}
+            disabled={uploading}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Upload size={16} />
+            )}
+            {uploading ? "Enviando imagem..." : "Trocar imagem"}
+          </button>
           <p className="break-all text-xs text-gray-500">
             Arquivo SEO: {uploadedFileName || getFileName(preview)}
           </p>
@@ -146,7 +183,7 @@ export default function ImageUpload({
         </div>
       ) : (
         <div
-          onClick={() => fileInputRef.current?.click()}
+          onClick={openFilePicker}
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           className={uploadContainerClass}

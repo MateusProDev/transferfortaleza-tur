@@ -12,6 +12,7 @@ import { useTransfers } from "@/hooks/useApi";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import PackageLocationField from "@/components/admin/PackageLocationField";
 import { getAdminApiError } from "@/lib/admin-api-client";
+import { getTransferCreateValidationError } from "@/lib/catalog-validation";
 
 // Função para gerar slug amigável
 function generateSlug(text: string): string {
@@ -29,6 +30,7 @@ export default function NewTransfer() {
   const router = useRouter();
   const { data: transfers, refetch } = useTransfers(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingVehicleImage, setUploadingVehicleImage] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
@@ -59,6 +61,18 @@ export default function NewTransfer() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingVehicleImage) {
+      toast.error("Aguarde o envio da imagem do veículo terminar.");
+      return;
+    }
+    const validationError = getTransferCreateValidationError({
+      ...formData,
+      capacity: Number(formData.capacity),
+    });
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
     setLoading(true);
 
     try {
@@ -264,10 +278,11 @@ export default function NewTransfer() {
               </Button>
             </div>
             <ImageUpload
-              label="Imagem do Veículo"
+              label="Imagem do Veículo (obrigatória)"
               currentImage={formData.imageUrl}
               currentAlt={formData.imageAlt}
               banner
+              onUploadingChange={setUploadingVehicleImage}
               onImageUpload={(url, alt) => setFormData((current) => ({ ...current, imageUrl: url, imageAlt: alt || current.imageAlt }))}
               onAltChange={(imageAlt) => setFormData((current) => ({ ...current, imageAlt }))}
             />
@@ -318,8 +333,8 @@ export default function NewTransfer() {
               <label className="text-sm font-medium">Exibir na página inicial (até 3 transfers)</label>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" disabled={loading}>
-                {loading ? "Criando..." : "Criar Transfer"}
+              <Button type="submit" disabled={loading || uploadingVehicleImage}>
+                {loading ? "Criando..." : uploadingVehicleImage ? "Enviando imagem..." : "Criar Transfer"}
               </Button>
               <Button
                 type="button"

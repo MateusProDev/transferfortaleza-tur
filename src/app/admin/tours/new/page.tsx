@@ -14,6 +14,7 @@ import { DEFAULT_TOUR_FAQS } from "@/components/public/TourFAQ";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import PackageLocationField from "@/components/admin/PackageLocationField";
 import { getAdminApiError } from "@/lib/admin-api-client";
+import { getTourCreateValidationError } from "@/lib/catalog-validation";
 
 // Função para gerar slug amigável
 function generateSlug(text: string): string {
@@ -31,6 +32,7 @@ export default function NewTour() {
   const router = useRouter();
   const { data: tours, refetch } = useTours(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingMainImage, setUploadingMainImage] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
@@ -60,6 +62,15 @@ export default function NewTour() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingMainImage) {
+      toast.error("Aguarde o envio da imagem principal terminar.");
+      return;
+    }
+    const validationError = getTourCreateValidationError(formData);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
     setLoading(true);
 
     try {
@@ -179,10 +190,11 @@ export default function NewTour() {
               />
             </div>
             <ImageUpload
-              label="Imagem Principal"
+              label="Imagem Principal (obrigatória)"
               currentImage={formData.mainImageUrl}
               currentAlt={formData.mainImageAlt}
               banner
+              onUploadingChange={setUploadingMainImage}
               onImageUpload={(url, alt) => setFormData((current) => ({ ...current, mainImageUrl: url, mainImageAlt: alt || current.mainImageAlt }))}
               onAltChange={(mainImageAlt) => setFormData((current) => ({ ...current, mainImageAlt }))}
             />
@@ -292,8 +304,8 @@ export default function NewTour() {
               <label className="text-sm font-medium">Destaque na página inicial</label>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" disabled={loading}>
-                {loading ? "Criando..." : "Criar Passeio"}
+              <Button type="submit" disabled={loading || uploadingMainImage}>
+                {loading ? "Criando..." : uploadingMainImage ? "Enviando imagem..." : "Criar Passeio"}
               </Button>
               <Button
                 type="button"

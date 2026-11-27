@@ -314,15 +314,16 @@ export function mapCatalogInputToPackage(value: object, kind: CatalogKind, isCre
         firstString(input[imageAltInputKey], asDocument(images[0]).alt),
         ...remainingImages.map((image) => firstString(image.alt)),
       ];
-      // Also delete old individual image fields to avoid conflicts
-      result.imagem = FieldValue.delete();
-      result.imagemAlt = FieldValue.delete();
-      result.imageUrl = FieldValue.delete();
-      result.imageAlt = FieldValue.delete();
-      result.mainImageUrl = FieldValue.delete();
-      result.mainImageAlt = FieldValue.delete();
-      result.galleryImages = FieldValue.delete();
-    } else {
+      if (!isCreate) {
+        result.imagem = FieldValue.delete();
+        result.imagemAlt = FieldValue.delete();
+        result.imageUrl = FieldValue.delete();
+        result.imageAlt = FieldValue.delete();
+        result.mainImageUrl = FieldValue.delete();
+        result.mainImageAlt = FieldValue.delete();
+        result.galleryImages = FieldValue.delete();
+      }
+    } else if (!isCreate) {
       // Explicitly delete ALL image fields when empty
       result.imagens = FieldValue.delete();
       result.imagensAlt = FieldValue.delete();
@@ -334,7 +335,7 @@ export function mapCatalogInputToPackage(value: object, kind: CatalogKind, isCre
       result.mainImageAlt = FieldValue.delete();
       result.galleryImages = FieldValue.delete();
     }
-  } else {
+  } else if (!isCreate) {
     // If neither key exists, still delete legacy fields to ensure clean state
     result.imagem = FieldValue.delete();
     result.imagemAlt = FieldValue.delete();

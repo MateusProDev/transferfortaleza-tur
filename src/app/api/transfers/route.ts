@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminTransferService } from "@/lib/admin-firestore-services";
 import { getCachedTransfers, revalidateCatalogPages } from "@/lib/public-data-cache";
+import { adminDb } from "@/lib/firebase-admin";
+import { getTransferCreateValidationError } from "@/lib/catalog-validation";
 
 // GET /api/transfers - Get all transfers
 export async function GET(request: NextRequest) {
@@ -27,17 +29,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-
-    // Validate required fields
-    if (
-      !body.name ||
-      !body.description ||
-      !body.imageUrl ||
-      typeof body.capacity !== "number"
-    ) {
+    const validationError = getTransferCreateValidationError(body);
+    if (validationError) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: validationError },
         { status: 400 }
+      );
+    }
+
+    if (!adminDb) {
+      console.error("Firebase Admin Firestore is not configured; refusing to create transfer.");
+      return NextResponse.json(
+        { error: "Cadastro indisponível: o Firebase Admin não está configurado no servidor." },
+        { status: 503 }
       );
     }
 
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating transfer:", error);
     return NextResponse.json(
-      { error: "Failed to create transfer" },
+      { error: "Falha ao salvar o transfer no Firebase. Verifique a configuração do Firebase Admin no Vercel." },
       { status: 500 }
     );
   }

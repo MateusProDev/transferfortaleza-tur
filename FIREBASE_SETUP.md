@@ -54,7 +54,19 @@ has been exposed.
 The local `.env.local` already sets `FIREBASE_ADMIN_SDK_PATH=./firebase-adminsdk.json`.
 For hosted environments, configure the service-account credentials through the
 hosting provider's encrypted environment settings instead of uploading a key
-file.
+file. The supported server-side options are `FIREBASE_ADMIN_SDK` (the complete
+service-account JSON), or `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and
+`FIREBASE_PRIVATE_KEY`. Also set `ADMIN_EMAILS` to the authorized administrator
+addresses. See [VERCEL_SETUP.md](./VERCEL_SETUP.md) for the Vercel environment
+configuration.
+
+Catalog creation and editing use the server-side Firebase Admin SDK, which
+bypasses Firestore Security Rules. This repository configures Firestore indexes
+but does not configure or deploy a `firestore.rules` file. Missing or restrictive
+Firestore client rules therefore do not block these Admin SDK writes; check the
+admin session, `ADMIN_EMAILS`, Admin SDK credentials, and the Vercel function
+logs instead. Do not make client rules publicly writable to work around an
+admin API failure.
 
 The admin panel's **Conteúdo do site** page edits existing documents in the
 Firestore `content` collection. It preserves unknown fields and document IDs;

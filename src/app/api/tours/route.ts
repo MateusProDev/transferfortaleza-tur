@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminTourService } from "@/lib/admin-firestore-services";
 import { getCachedTours, revalidateCatalogPages } from "@/lib/public-data-cache";
+import { adminDb } from "@/lib/firebase-admin";
+import { getTourCreateValidationError } from "@/lib/catalog-validation";
 
 // GET /api/tours - Get all tours
 export async function GET(request: NextRequest) {
@@ -27,16 +29,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-
-    // Validate required fields
-    if (
-      !body.name ||
-      !body.description ||
-      !body.mainImageUrl
-    ) {
+    const validationError = getTourCreateValidationError(body);
+    if (validationError) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: validationError },
         { status: 400 }
+      );
+    }
+
+    if (!adminDb) {
+      console.error("Firebase Admin Firestore is not configured; refusing to create tour.");
+      return NextResponse.json(
+        { error: "Cadastro indisponível: o Firebase Admin não está configurado no servidor." },
+        { status: 503 }
       );
     }
 
@@ -49,7 +54,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating tour:", error);
     return NextResponse.json(
-      { error: "Failed to create tour" },
+      { error: "Falha ao salvar o passeio no Firebase. Verifique a configuração do Firebase Admin no Vercel." },
       { status: 500 }
     );
   }
