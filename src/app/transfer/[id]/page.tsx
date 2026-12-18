@@ -11,6 +11,7 @@ import * as Types from "@/types";
 import DetailGallery from "@/components/public/DetailGallery";
 import WhatsAppConversionLink from "@/components/public/WhatsAppConversionLink";
 import { normalizeBrazilianPhone } from "@/lib/phone";
+import { getTransferSeoMetadata } from "@/lib/catalog-seo";
 import TransferConversionBar from "@/components/public/TransferConversionBar";
 import FAQ from "@/components/public/FAQ";
 import { getSiteUrl } from "@/lib/site-url";
@@ -58,13 +59,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const description = transfer.description || `Solicite um orçamento para ${transfer.name} com a Transfer Fortaleza Tur.`;
+  const { title, description } = getTransferSeoMetadata(transfer);
   const image = transfer.imageUrl
     ? normalizeOpenGraphImage(transfer.imageUrl)
     : await getHomepageOpenGraphImage();
 
   return {
-    title: transfer.name,
+    title,
     description,
     alternates: {
       canonical: `${baseUrl}/transfers/${params.id}`,
@@ -73,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       locale: "pt_BR",
       url: `${baseUrl}/transfers/${params.id}`,
-      title: withBrandSuffix(transfer.name),
+      title: withBrandSuffix(title),
       description,
       siteName: "Transfer Fortaleza Tur",
       images: [{
@@ -83,7 +84,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: "summary_large_image",
-      title: withBrandSuffix(transfer.name),
+      title: withBrandSuffix(title),
       description,
       images: [image],
     },

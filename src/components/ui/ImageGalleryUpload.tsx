@@ -1,20 +1,30 @@
 "use client";
 
+import { useRef } from "react";
 import ImageUpload from "@/components/ui/ImageUpload";
 import { GalleryImage } from "@/types";
 
 interface ImageGalleryUploadProps {
   images: GalleryImage[];
   onImagesChange: (images: GalleryImage[]) => void;
+  onUploadingChange?: (index: number, uploading: boolean) => void;
   label: string;
   maxImages?: number;
 }
 
-export default function ImageGalleryUpload({ images, onImagesChange, label, maxImages = 2 }: ImageGalleryUploadProps) {
+export default function ImageGalleryUpload({
+  images,
+  onImagesChange,
+  onUploadingChange,
+  label,
+  maxImages = 2,
+}: ImageGalleryUploadProps) {
   const slots = Array.from({ length: maxImages }, (_, index) => images[index]);
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
 
   const updateImage = (index: number, url: string, alt?: string) => {
-    const nextImages = [...images];
+    const nextImages = [...imagesRef.current];
     if (url) {
       nextImages[index] = {
         id: nextImages[index]?.id || `${Date.now()}-${index}`,
@@ -25,14 +35,22 @@ export default function ImageGalleryUpload({ images, onImagesChange, label, maxI
     } else {
       nextImages.splice(index, 1);
     }
-    onImagesChange(nextImages.slice(0, maxImages).map((image, imageIndex) => ({ ...image, order: imageIndex })));
+    const normalizedImages = nextImages
+      .slice(0, maxImages)
+      .map((image, imageIndex) => ({ ...image, order: imageIndex }));
+    imagesRef.current = normalizedImages;
+    onImagesChange(normalizedImages);
   };
 
   const updateAlt = (index: number, alt: string) => {
-    const nextImages = [...images];
+    const nextImages = [...imagesRef.current];
     if (!nextImages[index]) return;
     nextImages[index] = { ...nextImages[index], alt };
-    onImagesChange(nextImages.slice(0, maxImages).map((image, imageIndex) => ({ ...image, order: imageIndex })));
+    const normalizedImages = nextImages
+      .slice(0, maxImages)
+      .map((image, imageIndex) => ({ ...image, order: imageIndex }));
+    imagesRef.current = normalizedImages;
+    onImagesChange(normalizedImages);
   };
 
   return (
@@ -49,6 +67,7 @@ export default function ImageGalleryUpload({ images, onImagesChange, label, maxI
             currentImage={image?.url}
             currentAlt={image?.alt || ""}
             banner
+            onUploadingChange={(uploading) => onUploadingChange?.(index, uploading)}
             onImageUpload={(url, alt) => updateImage(index, url, alt)}
             onAltChange={(alt) => updateAlt(index, alt)}
           />

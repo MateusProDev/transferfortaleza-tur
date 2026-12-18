@@ -13,6 +13,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import PackageLocationField from "@/components/admin/PackageLocationField";
 import { getAdminApiError } from "@/lib/admin-api-client";
 import { getTransferCreateValidationError } from "@/lib/catalog-validation";
+import { usePendingImageUploads } from "@/hooks/usePendingImageUploads";
+import CatalogSeoFields from "@/components/admin/CatalogSeoFields";
 
 // Função para gerar slug amigável
 function generateSlug(text: string): string {
@@ -30,11 +32,12 @@ export default function NewTransfer() {
   const router = useRouter();
   const { data: transfers, refetch } = useTransfers(false);
   const [loading, setLoading] = useState(false);
-  const [uploadingVehicleImage, setUploadingVehicleImage] = useState(false);
+  const { hasPendingUploads, trackUpload } = usePendingImageUploads();
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
     description: "",
+    seo: { title: "", description: "" },
     longDescription: "",
     location: "",
     price: "",
@@ -54,15 +57,17 @@ export default function NewTransfer() {
 
   // Gera slug automaticamente quando o nome é alterado
   useEffect(() => {
-    if (formData.name && !formData.slug) {
-      setFormData({ ...formData, slug: generateSlug(formData.name) });
+    if (formData.name) {
+      setFormData((current) => current.slug
+        ? current
+        : { ...current, slug: generateSlug(current.name) });
     }
   }, [formData.name]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (uploadingVehicleImage) {
-      toast.error("Aguarde o envio da imagem do veículo terminar.");
+    if (hasPendingUploads) {
+      toast.error("Aguarde o envio de todas as imagens terminar.");
       return;
     }
     const validationError = getTransferCreateValidationError({
@@ -83,6 +88,7 @@ export default function NewTransfer() {
           name: formData.name,
           slug: formData.slug,
           description: formData.description,
+          seo: formData.seo,
           longDescription: formData.longDescription,
           location: formData.location,
           price: formData.price ? Number(formData.price) : undefined,
@@ -159,6 +165,10 @@ export default function NewTransfer() {
                 rows={4}
               />
             </div>
+            <CatalogSeoFields
+              value={formData.seo}
+              onChange={(seo) => setFormData((current) => ({ ...current, seo }))}
+            />
             <div>
               <label className="block text-sm font-medium mb-2">Descrição completa</label>
               <RichTextEditor
@@ -282,14 +292,15 @@ export default function NewTransfer() {
               currentImage={formData.imageUrl}
               currentAlt={formData.imageAlt}
               banner
-              onUploadingChange={setUploadingVehicleImage}
+              onUploadingChange={(uploading) => trackUpload("main", uploading)}
               onImageUpload={(url, alt) => setFormData((current) => ({ ...current, imageUrl: url, imageAlt: alt || current.imageAlt }))}
               onAltChange={(imageAlt) => setFormData((current) => ({ ...current, imageAlt }))}
             />
             <ImageGalleryUpload
               label="Imagens adicionais"
               images={formData.galleryImages}
-              onImagesChange={(galleryImages) => setFormData({ ...formData, galleryImages })}
+              onImagesChange={(galleryImages) => setFormData((current) => ({ ...current, galleryImages }))}
+              onUploadingChange={(index, uploading) => trackUpload(`gallery-${index}`, uploading)}
             />
             <div className="space-y-3 border-t pt-4">
               <h2 className="text-lg font-semibold">Transfers recomendados</h2>
@@ -333,8 +344,8 @@ export default function NewTransfer() {
               <label className="text-sm font-medium">Exibir na página inicial (até 3 transfers)</label>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" disabled={loading || uploadingVehicleImage}>
-                {loading ? "Criando..." : uploadingVehicleImage ? "Enviando imagem..." : "Criar Transfer"}
+              <Button type="submit" disabled={loading || hasPendingUploads}>
+                {loading ? "Criando..." : hasPendingUploads ? "Enviando imagens..." : "Criar Transfer"}
               </Button>
               <Button
                 type="button"

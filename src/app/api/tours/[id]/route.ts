@@ -1,6 +1,9 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { adminTourService } from "@/lib/admin-firestore-services";
 import { getCachedTourById, revalidateCatalogPages } from "@/lib/public-data-cache";
+import { adminDb } from "@/lib/firebase-admin";
+import { getCatalogWriteError } from "@/lib/catalog-api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -33,9 +36,14 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
+  if (!adminDb) {
+    console.error("Firebase Admin Firestore is not configured; refusing to update tour.");
+    return NextResponse.json(
+      { error: "Edição indisponível: o Firebase Admin não está configurado no servidor." },
+      { status: 503 }
+    );
   }
 
   try {
@@ -46,7 +54,7 @@ export async function PUT(
   } catch (error) {
     console.error("Error updating tour:", error);
     return NextResponse.json(
-      { error: "Failed to update tour" },
+      getCatalogWriteError(error, "Não foi possível atualizar o passeio."),
       { status: 500 }
     );
   }
@@ -57,9 +65,14 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
+  if (!adminDb) {
+    console.error("Firebase Admin Firestore is not configured; refusing to delete tour.");
+    return NextResponse.json(
+      { error: "Exclusão indisponível: o Firebase Admin não está configurado no servidor." },
+      { status: 503 }
+    );
   }
 
   try {
@@ -69,7 +82,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Error deleting tour:", error);
     return NextResponse.json(
-      { error: "Failed to delete tour" },
+      getCatalogWriteError(error, "Não foi possível excluir o passeio."),
       { status: 500 }
     );
   }

@@ -1,8 +1,10 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { adminTourService } from "@/lib/admin-firestore-services";
 import { getCachedTours, revalidateCatalogPages } from "@/lib/public-data-cache";
 import { adminDb } from "@/lib/firebase-admin";
 import { getTourCreateValidationError } from "@/lib/catalog-validation";
+import { getCatalogWriteError } from "@/lib/catalog-api-errors";
 
 // GET /api/tours - Get all tours
 export async function GET(request: NextRequest) {
@@ -22,10 +24,8 @@ export async function GET(request: NextRequest) {
 
 // POST /api/tours - Create tour
 export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   try {
     const body = await request.json();
@@ -54,7 +54,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating tour:", error);
     return NextResponse.json(
-      { error: "Falha ao salvar o passeio no Firebase. Verifique a configuração do Firebase Admin no Vercel." },
+      getCatalogWriteError(
+        error,
+        "Falha ao salvar o passeio no Firebase. Verifique a configuração do Firebase Admin no Vercel.",
+      ),
       { status: 500 }
     );
   }

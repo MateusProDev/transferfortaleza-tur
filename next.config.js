@@ -112,11 +112,6 @@ const nextConfig = {
         destination: "/politica-de-privacidade",
         statusCode: 301,
       },
-      {
-        source: "/reservas",
-        destination: "/contato",
-        statusCode: 301,
-      },
     ];
   },
   experimental: {

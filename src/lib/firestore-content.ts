@@ -50,6 +50,13 @@ function asStrings(value: unknown): string[] {
     .filter(Boolean);
 }
 
+function sourceCatalogSeo(record: FirestoreDocument): { title: string; description: string } | undefined {
+  const seo = asDocument(record.seo);
+  const title = firstString(seo.title, record.metaTitle, record.seoTitle);
+  const description = firstString(seo.description, record.metaDescription, record.seoDescription);
+  return title || description ? { title, description } : undefined;
+}
+
 function asNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string") return undefined;
@@ -192,6 +199,7 @@ export function mapPackageToTour(id: string, value: unknown): Tour {
     name: firstString(record.titulo, record.name) || "Pacote",
     description,
     longDescription,
+    seo: sourceCatalogSeo(record),
     mainImageUrl,
     mainImageAlt,
     galleryImages,
@@ -222,9 +230,13 @@ export function mapPackageToTransfer(id: string, value: unknown): Transfer {
   const capacities = vehicleRecords
     .map((vehicle) => asNumber(vehicle.capacidade ?? vehicle.capacity ?? vehicle.lugares))
     .filter((capacity): capacity is number => capacity !== undefined);
-  const vehicleNames = vehicleRecords.length > 0
-    ? vehicleRecords.map((vehicle) => firstString(vehicle.nome, vehicle.name, vehicle.modelo, vehicle.tipo)).filter(Boolean)
-    : asStrings(record.veiculos);
+  const vehicleNames = Array.isArray(record.veiculos)
+    ? record.veiculos.map((vehicle) => {
+        if (typeof vehicle === "string") return vehicle.trim();
+        const vehicleRecord = asDocument(vehicle);
+        return firstString(vehicleRecord.nome, vehicleRecord.name, vehicleRecord.modelo, vehicleRecord.tipo);
+      }).filter(Boolean)
+    : [];
   const featured = toBoolean(record.destaque ?? record.featuredOnHome ?? record.featured);
   const galleryImages = images.filter((image) => image.url !== mainImageUrl);
 
@@ -239,6 +251,7 @@ export function mapPackageToTransfer(id: string, value: unknown): Transfer {
     name: firstString(record.titulo, record.name) || "Transfer",
     description,
     longDescription: firstString(record.descricao, record.longDescription, description),
+    seo: sourceCatalogSeo(record),
     imageUrl: mainImageUrl,
     imageAlt: mainImageAlt,
     galleryImages,
@@ -270,6 +283,13 @@ export function mapCatalogInputToPackage(value: object, kind: CatalogKind, isCre
   copy("location", "location", (item) => typeof item === "string" ? item.trim() : "");
   copy("description", "descricaoCurta");
   copy("longDescription", "descricao");
+  copy("seo", "seo", (value) => {
+    const seo = asDocument(value);
+    return {
+      title: firstString(seo.title),
+      description: firstString(seo.description),
+    };
+  });
   copy("duration", "duracao");
   copy("price", "preco");
   copy("includesItems", "comodidades");
@@ -619,6 +639,7 @@ export function mapSiteSettings(
     const platform = firstString(item.platform, item.name, item.network).toLowerCase();
     const normalizedPlatform = platform === "facebook" || platform === "instagram"
       || platform === "whatsapp" || platform === "youtube" || platform === "twitter"
+      || platform === "tiktok"
       ? platform
       : null;
     const url = firstString(item.link, item.url, item.href);

@@ -21,6 +21,7 @@ import PackageLocationMap from "@/components/public/PackageLocationMap";
 import PackageReviewHighlights from "@/components/public/PackageReviewHighlights";
 import TourTrustBadges from "@/components/public/TourTrustBadges";
 import RecommendedTransfers from "@/components/public/RecommendedTransfers";
+import { getTransferSeoMetadata } from "@/lib/catalog-seo";
 
 interface PageProps {
   params: { slug: string };
@@ -59,13 +60,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const description = transfer.description || `Solicite um orçamento para ${transfer.name} com a Transfer Fortaleza Tur.`;
+  const { title, description } = getTransferSeoMetadata(transfer);
   const image = transfer.imageUrl
     ? normalizeOpenGraphImage(transfer.imageUrl)
     : await getHomepageOpenGraphImage();
 
   return {
-    title: transfer.name,
+    title,
     description,
     alternates: {
       canonical: `${baseUrl}/transfers/${params.slug}`,
@@ -74,7 +75,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       locale: "pt_BR",
       url: `${baseUrl}/transfers/${params.slug}`,
-      title: withBrandSuffix(transfer.name),
+      title: withBrandSuffix(title),
       description,
       siteName: "Transfer Fortaleza Tur",
       images: [{
@@ -84,7 +85,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: "summary_large_image",
-      title: withBrandSuffix(transfer.name),
+      title: withBrandSuffix(title),
       description,
       images: [image],
     },

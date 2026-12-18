@@ -14,6 +14,8 @@ import type { TourFAQ } from "@/types";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import PackageLocationField from "@/components/admin/PackageLocationField";
 import { getAdminApiError } from "@/lib/admin-api-client";
+import { usePendingImageUploads } from "@/hooks/usePendingImageUploads";
+import CatalogSeoFields from "@/components/admin/CatalogSeoFields";
 
 // Função para gerar slug amigável
 function generateSlug(text: string): string {
@@ -33,10 +35,12 @@ export default function EditTour() {
   const { data: tours, refetch } = useTours(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { hasPendingUploads, trackUpload } = usePendingImageUploads();
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
     description: "",
+    seo: { title: "", description: "" },
     longDescription: "",
     location: "",
     duration: "",
@@ -72,6 +76,10 @@ export default function EditTour() {
           name: tour.name || "",
           slug: tour.slug || "",
           description: tour.description || "",
+          seo: {
+            title: tour.seo?.title || tour.metaTitle || tour.seoTitle || "",
+            description: tour.seo?.description || tour.metaDescription || tour.seoDescription || "",
+          },
           longDescription: tour.longDescription || "",
           location: tour.location || "",
           duration: tour.duration || "",
@@ -100,13 +108,19 @@ export default function EditTour() {
 
   // Gera slug automaticamente quando o nome é alterado
   useEffect(() => {
-    if (formData.name && !formData.slug) {
-      setFormData({ ...formData, slug: generateSlug(formData.name) });
+    if (formData.name) {
+      setFormData((current) => current.slug
+        ? current
+        : { ...current, slug: generateSlug(current.name) });
     }
   }, [formData.name]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasPendingUploads) {
+      toast.error("Aguarde o envio de todas as imagens terminar.");
+      return;
+    }
     setSaving(true);
 
     try {
@@ -198,6 +212,10 @@ export default function EditTour() {
                 rows={3}
               />
             </div>
+            <CatalogSeoFields
+              value={formData.seo}
+              onChange={(seo) => setFormData((current) => ({ ...current, seo }))}
+            />
             <div>
               <label className="block text-sm font-medium mb-2">Descrição Longa</label>
               <RichTextEditor
@@ -247,14 +265,23 @@ export default function EditTour() {
               currentImage={formData.mainImageUrl}
               currentAlt={formData.mainImageAlt}
               banner
+              onUploadingChange={(uploading) => trackUpload("main", uploading)}
               onImageUpload={(url, alt) => setFormData((current) => ({ ...current, mainImageUrl: url, mainImageAlt: alt || current.mainImageAlt }))}
               onAltChange={(mainImageAlt) => setFormData((current) => ({ ...current, mainImageAlt }))}
             />
             <ImageGalleryUpload
               label="Imagens adicionais"
               images={formData.galleryImages}
-              onImagesChange={(galleryImages) => setFormData({ ...formData, galleryImages })}
+              onImagesChange={(galleryImages) => setFormData((current) => ({ ...current, galleryImages }))}
+              onUploadingChange={(index, uploading) => trackUpload(`gallery-${index}`, uploading)}
             />
+            <p className="text-sm text-blue-800">
+              A imagem de destaque das avaliações usada nas páginas de passeios e transfers é editada em{" "}
+              <a className="font-medium underline" href="/admin/content?section=googleReviews">
+                Textos e seções &gt; Avaliações do Google
+              </a>
+              .
+            </p>
             <div>
               <label className="block text-sm font-medium mb-2">Itens Incluídos (separados por vírgula)</label>
               <textarea
@@ -353,8 +380,8 @@ export default function EditTour() {
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" disabled={saving}>
-                {saving ? "Salvando..." : "Salvar Alterações"}
+              <Button type="submit" disabled={saving || hasPendingUploads}>
+                {saving ? "Salvando..." : hasPendingUploads ? "Enviando imagens..." : "Salvar Alterações"}
               </Button>
               <Button
                 type="button"

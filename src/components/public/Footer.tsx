@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { Facebook, Instagram, MessageCircle, Mail, Phone, MapPin } from 'lucide-react';
+import { SiTiktok } from 'react-icons/si';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import WhatsAppConversionLink, { isWhatsAppUrl } from './WhatsAppConversionLink';
 import { fetchSettingsCached } from '@/lib/settings-cache';
-import { replaceLegacyBrand } from '@/lib/brand';
+import { getDeveloperCreditName, getDeveloperCreditUrl, replaceLegacyBrand } from '@/lib/brand';
 import { normalizeBrazilianPhone } from '@/lib/phone';
 
 const defaultTripadvisorUrl = 'https://www.tripadvisor.com.br/UserReviewEdit-g23379655-d34005292-Transfer_Fortaleza_Tur-Fortaleza_State_of_Ceara.html';
@@ -21,6 +22,8 @@ interface SocialLink {
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [settings, setSettings] = useState<any>(null);
+  const developerName = getDeveloperCreditName(settings?.footerDeveloperName);
+  const developerUrl = getDeveloperCreditUrl(settings?.footerDeveloperUrl);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -42,11 +45,15 @@ export default function Footer() {
         ? Facebook
         : social.platform === 'instagram'
           ? Instagram
-          : MessageCircle,
+          : social.platform === 'tiktok'
+            ? SiTiktok
+            : MessageCircle,
       href: social.platform === 'whatsapp'
         ? `https://wa.me/${normalizeBrazilianPhone(social.url)}`
         : social.url,
-      label: social.platform[0].toUpperCase() + social.platform.slice(1),
+      label: social.platform === 'tiktok'
+        ? 'TikTok'
+        : social.platform[0].toUpperCase() + social.platform.slice(1),
     }));
 
   if (!socialLinks.some((social) => social.label === 'WhatsApp') && settings?.contactInfo?.whatsapp) {
@@ -264,14 +271,20 @@ export default function Footer() {
           {(settings?.footerCnpj || "64.042.188/0001-13") && (
             <p className="mt-1">{homeCopy?.footerCnpjLabel || "CNPJ:"} {settings?.footerCnpj || "64.042.188/0001-13"}</p>
           )}
-          <a
-            href={settings?.footerDeveloperUrl || "https://turvia.com.br"}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block mt-2 hover:text-white transition-colors"
-          >
-            {homeCopy?.footerDeveloperPrefix || "Desenvolvido por"} {settings?.footerDeveloperName || "TURVIA"}
-          </a>
+          {developerUrl ? (
+            <a
+              href={developerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mt-2 hover:text-white transition-colors"
+            >
+              {homeCopy?.footerDeveloperPrefix || "Desenvolvido por"} {developerName}
+            </a>
+          ) : (
+            <span className="inline-block mt-2">
+              {homeCopy?.footerDeveloperPrefix || "Desenvolvido por"} {developerName}
+            </span>
+          )}
           <div className="mt-2 mx-auto w-[60%] max-w-[240px] sm:relative sm:h-20 sm:w-44">
             <Image
               src={settings?.footerSecurityImage || "/seguranca.png"}

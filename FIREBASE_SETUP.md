@@ -10,6 +10,8 @@ The app reads:
 - `content` for homepage SEO, header, footer, sections, FAQ, and reviews
 - `settings` for the WhatsApp number and site settings
 - `activityLogs`, written as the admin site is used
+- `reservas`, created by the public reservation form and managed by the admin
+  panel
 
 Lead tracking is currently disabled. Its existing admin pages and API
 implementations are retained, but `/admin/leads` is redirected and the lead
@@ -67,6 +69,15 @@ Firestore client rules therefore do not block these Admin SDK writes; check the
 admin session, `ADMIN_EMAILS`, Admin SDK credentials, and the Vercel function
 logs instead. Do not make client rules publicly writable to work around an
 admin API failure.
+
+Reservation creation and management also use the server-side Firebase Admin
+SDK. The public endpoint validates the submitted data and only writes a
+pending request; it does not expose a public Firestore read/write permission.
+Admin listing and updates require a Firebase ID token and an administrator
+email in `ADMIN_EMAILS`. No Firestore rule changes or composite indexes are
+needed for this feature. The `reservas` collection appears after the first
+successful request. SMTP settings are separate from Firebase and are documented
+in [VERCEL_SETUP.md](./VERCEL_SETUP.md).
 
 The admin panel's **Conteúdo do site** page edits existing documents in the
 Firestore `content` collection. It preserves unknown fields and document IDs;

@@ -1,44 +1,18 @@
-import { NextRequest } from 'next/server';
-import { getAdminAuth } from '@/lib/firebase-admin';
+import { NextRequest, NextResponse } from 'next/server';
 import { getAdminFirestore } from '@/lib/firebase-admin';
+import { requireAdminSession } from '@/lib/admin-api-auth';
 import { syncMissingLeads } from '@/lib/sheets/sync';
 import { LEADS_ENABLED, leadsDisabledResponse } from '@/lib/leads-feature';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ADMIN_EMAILS = ((process.env.NEXT_PUBLIC_ADMIN_EMAILS || '')
-  .split(',')
-  .map((email) => email.trim().toLowerCase())
-  .filter(Boolean)).length > 0
-  ? (process.env.NEXT_PUBLIC_ADMIN_EMAILS || '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean)
-  : ['maiatur000@gmail.com', 'mateusprodev@gmail.com']; // Fallback for development
-
 export async function POST(request: NextRequest) {
   if (!LEADS_ENABLED) return leadsDisabledResponse();
 
   try {
-    const authHeader = request.headers.get('authorization') || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-
-    if (!token) {
-      return Response.json({ error: 'Token ausente' }, { status: 401 });
-    }
-
-    const auth = getAdminAuth();
-    if (!auth) {
-      return Response.json({ error: 'Firebase Admin Auth indisponível' }, { status: 500 });
-    }
-
-    const decoded = await auth.verifyIdToken(token);
-    const email = (decoded.email || '').toLowerCase();
-
-    if (!ADMIN_EMAILS.includes(email)) {
-      return Response.json({ error: 'Não autorizado' }, { status: 403 });
-    }
+    const authResult = await requireAdminSession(request);
+    if (authResult instanceof NextResponse) return authResult;
 
     const db = getAdminFirestore();
     if (!db) {

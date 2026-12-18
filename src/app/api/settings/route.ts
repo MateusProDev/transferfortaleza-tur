@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getCachedSiteSettings, invalidatePublicDataCache } from "@/lib/public-data-cache";
@@ -209,10 +210,8 @@ export async function GET() {
 
 // PUT /api/settings - Update site settings
 export async function PUT(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   const databaseResponse = unavailableDatabaseResponse(getSettingsDatabase());
   if (databaseResponse) return databaseResponse;
@@ -233,10 +232,8 @@ export async function PUT(request: NextRequest) {
 
 // POST /api/settings - Create/update site settings (alternative method)
 export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   const databaseResponse = unavailableDatabaseResponse(getSettingsDatabase());
   if (databaseResponse) return databaseResponse;

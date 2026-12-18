@@ -65,8 +65,6 @@ export function clearCachedSettings() {
 }
 
 export async function fetchSettingsCached<T = SiteSettings>(fetcher: typeof fetch = fetch): Promise<T | null> {
-  const cached = getCachedSettings<T>();
-  if (cached !== null) return cached;
   const stale = readCachedSettingsEntry<T>()?.data ?? null;
 
   const version = cacheVersion;

@@ -17,6 +17,7 @@ const navigationGroups = [
     items: [
       { label: "Passeios", href: "/admin/tours" },
       { label: "Transfers", href: "/admin/transfers" },
+      { label: "Reservas", href: "/admin/reservas" },
     ],
   },
   {
@@ -43,19 +44,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const token = localStorage.getItem('admin_id_token');
-
-    // TEMPORARY: Skip API session check and just check for token
-    if (token) {
-      if (active) {
-        setAuthorized(true);
-        setLoading(false);
-      }
-      return;
-    }
-
-    router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
-    setLoading(false);
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Sessão administrativa inválida.");
+        return response.json();
+      })
+      .then(() => {
+        if (active) setAuthorized(true);
+      })
+      .catch(() => {
+        localStorage.removeItem("admin_id_token");
+        router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
@@ -81,6 +84,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("[admin] Failed to log out:", error);
     } finally {
+      localStorage.removeItem("admin_id_token");
       router.replace("/login");
     }
   };

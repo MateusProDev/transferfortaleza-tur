@@ -9,6 +9,12 @@ import ImageUpload from "@/components/ui/ImageUpload";
 import { defaultContactCopy, defaultPublicPageCopy } from "@/lib/site-copy";
 import type { ContactPageCopy } from "@/types";
 import { clearCachedSettings } from "@/lib/settings-cache";
+import {
+  DEVELOPER_CREDIT_NAME,
+  DEVELOPER_CREDIT_URL,
+  getDeveloperCreditName,
+  getDeveloperCreditUrl,
+} from "@/lib/brand";
 
 const defaultAboutSection = {
   title: "Sobre a Transfer Fortaleza Tur",
@@ -177,9 +183,9 @@ const pageCopyGroups = [
   {
     key: "tours",
     title: "Página de passeios",
-    description: "Textos, filtros e SEO exclusivos de /passeios. O SEO desta página fica nos campos “Título SEO” e “Descrição SEO” abaixo.",
+    description: "Edite o H1 e a introdução visíveis de /passeios. Os campos de meta title e meta description abaixo são independentes e não alteram esses textos.",
     fields: [
-      ["title", "Título da página", false], ["intro", "Introdução", true],
+      ["title", "H1 visível", false], ["intro", "Introdução visível", true],
       ["disabledTitle", "Título de seção desativada", false], ["disabledMessage", "Mensagem de seção desativada", true],
       ["searchPlaceholder", "Campo de busca", false], ["filtersButton", "Botão de filtros", false],
       ["durationFilterLabel", "Filtro de duração", false], ["anyDuration", "Todas as durações", false],
@@ -189,31 +195,32 @@ const pageCopyGroups = [
       ["loadError", "Erro ao carregar", true], ["noResults", "Nenhum resultado", true],
       ["clearFilters", "Limpar filtros", false], ["imagePlaceholder", "Texto sem imagem", false],
       ["durationFallback", "Duração não informada", false], ["groupLabel", "Texto do tamanho do grupo", false],
-      ["detailsButton", "Botão de detalhes", false], ["seoTitle", "Título SEO", false],
-      ["seoDescription", "Descrição SEO", true],
+      ["detailsButton", "Botão de detalhes", false], ["seoTitle", "Meta title (independente do H1)", false],
+      ["seoDescription", "Meta description (independente da introdução)", true],
     ],
   },
   {
     key: "transfers",
     title: "Página de transfers",
-    description: "Textos, mensagens e SEO exclusivos de /transfer. O SEO desta página fica nos campos “Título SEO” e “Descrição SEO” abaixo.",
+    description: "Edite o H1 e a introdução visíveis de /transfer. Os campos de meta title e meta description abaixo são independentes e não alteram esses textos.",
     fields: [
-      ["title", "Título da página", false], ["intro", "Introdução", true],
+      ["title", "H1 visível", false], ["intro", "Introdução visível", true],
       ["searchPlaceholder", "Campo de busca", false], ["foundSingular", "Contagem singular", false],
       ["foundPlural", "Contagem plural", false], ["loadError", "Erro ao carregar", true],
       ["disabledMessage", "Mensagem de seção desativada", true],
       ["noResults", "Nenhum resultado", true], ["clearFilters", "Limpar filtros", false],
       ["imagePlaceholder", "Texto sem imagem", false], ["vehicleFallback", "Veículo não informado", false],
       ["capacityFallback", "Capacidade não informada", false], ["detailsButton", "Botão de detalhes", false],
-      ["seoTitle", "Título SEO", false], ["seoDescription", "Descrição SEO", true],
+      ["seoTitle", "Meta title (independente do H1)", false],
+      ["seoDescription", "Meta description (independente da introdução)", true],
     ],
   },
   {
     key: "packages",
     title: "Página conjunta de passeios e transfers",
-    description: "Conteúdo e SEO exclusivos de /pacotes. O SEO desta página fica nos campos “Título SEO” e “Descrição SEO” abaixo.",
+    description: "Edite o H1 e a introdução visíveis de /pacotes. Os campos de meta title e meta description abaixo são independentes e não alteram esses textos.",
     fields: [
-      ["title", "Título da página", false], ["intro", "Introdução", true],
+      ["title", "H1 visível", false], ["intro", "Introdução visível", true],
       ["toursTitle", "Título da seção de passeios", false], ["toursIntro", "Introdução da seção de passeios", true],
       ["transfersTitle", "Título da seção de transfers", false], ["transfersIntro", "Introdução da seção de transfers", true],
       ["seeTours", "Link para todos os passeios", false], ["seeTransfers", "Link para todos os transfers", false],
@@ -222,19 +229,21 @@ const pageCopyGroups = [
       ["imagePlaceholder", "Texto sem imagem", false], ["durationFallback", "Duração não informada", false],
       ["groupLabel", "Texto do tamanho do grupo", false], ["capacityFallback", "Capacidade não informada", false],
       ["vehicleFallback", "Veículo não informado", false], ["capacitySuffix", "Unidade da capacidade", false],
-      ["seoTitle", "Título SEO", false], ["seoDescription", "Descrição SEO", true],
+      ["seoTitle", "Meta title (independente do H1)", false],
+      ["seoDescription", "Meta description (independente da introdução)", true],
     ],
   },
   {
     key: "blog",
     title: "Blog",
-    description: "Textos da listagem e SEO de /blog. O SEO dos artigos individuais fica no cadastro de cada artigo.",
+    description: "Edite o H1 e a introdução visíveis da listagem /blog. Os campos de meta title e meta description abaixo são independentes; o SEO dos artigos individuais fica no cadastro de cada artigo.",
     fields: [
-      ["title", "Título da página", false], ["intro", "Introdução", true],
+      ["title", "H1 visível", false], ["intro", "Introdução visível", true],
       ["noPosts", "Mensagem sem artigos", false], ["readArticlePrefix", "Texto do link de leitura", false],
       ["readTimeSuffix", "Unidade do tempo de leitura", false], ["imagePlaceholder", "Texto sem imagem", false],
-      ["emptyImageAlt", "Texto alternativo da imagem vazia", false], ["seoTitle", "Título SEO", false],
-      ["seoDescription", "Descrição SEO", true],
+      ["emptyImageAlt", "Texto alternativo da imagem vazia", false],
+      ["seoTitle", "Meta title (independente do H1)", false],
+      ["seoDescription", "Meta description (independente da introdução)", true],
     ],
   },
   {
@@ -388,9 +397,9 @@ const homeSectionActions: Record<string, { description: string; href: string; la
     label: "Editar título e imagens da Galeria",
   },
   "home-google-reviews": {
-    description: "O link e a configuração das avaliações vêm do conteúdo dinâmico do Google.",
+    description: "Edite as imagens de avaliação Google e TripAdvisor da Home e o destaque de avaliações usado nas páginas de passeios e transfers.",
     href: "/admin/content?section=googleReviews",
-    label: "Editar conteúdo do Google",
+    label: "Editar textos e imagens de avaliações",
   },
   "home-beberibe": {
     description: "O texto principal, a imagem e a chamada publicados vêm do conteúdo dinâmico de Beberibe.",
@@ -606,7 +615,6 @@ const defaultSiteSeo: SiteSeo = {
   ogImage: "",
   ogImageAlt: "",
 };
-
 export default function SettingsAdmin() {
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -614,6 +622,7 @@ export default function SettingsAdmin() {
   const [siteSeo, setSiteSeo] = useState<SiteSeo>(defaultSiteSeo);
   const [siteSeoLoading, setSiteSeoLoading] = useState(true);
   const [siteSeoSaving, setSiteSeoSaving] = useState(false);
+  const [siteSeoImageUploading, setSiteSeoImageUploading] = useState(false);
   const [siteSeoError, setSiteSeoError] = useState("");
 
   useEffect(() => {
@@ -669,6 +678,11 @@ export default function SettingsAdmin() {
   };
 
   const handleSaveSiteSeo = async () => {
+    if (siteSeoImageUploading) {
+      toast.error("Aguarde o envio da imagem de compartilhamento terminar.");
+      return;
+    }
+
     setSiteSeoSaving(true);
     try {
       const response = await fetch("/api/admin/site-seo", {
@@ -718,6 +732,8 @@ export default function SettingsAdmin() {
       };
       setSettings({
         ...data,
+        footerDeveloperName: getDeveloperCreditName(data?.footerDeveloperName),
+        footerDeveloperUrl: getDeveloperCreditUrl(data?.footerDeveloperUrl),
         aboutSection: {
           ...defaultAboutSection,
           ...data?.aboutSection,
@@ -905,9 +921,9 @@ export default function SettingsAdmin() {
         <CardHeader>
           <CardTitle>Metadados e SEO do site</CardTitle>
           <CardDescription>
-            Esta área edita o SEO padrão do site: título, descrição, palavras-chave e imagem de compartilhamento. O SEO
-            específico de Passeios, Transfers, Pacotes e Blog fica nos campos “Título SEO” e “Descrição SEO” da seção
-            correspondente mais abaixo.
+            Esta área edita o meta title e a meta description da Home, além das palavras-chave e da imagem de compartilhamento.
+            Esses campos não alteram o H1 nem os textos visíveis da página. Passeios, Transfers, Pacotes e Blog têm meta title
+            e meta description próprios nas respectivas seções abaixo.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -923,7 +939,7 @@ export default function SettingsAdmin() {
           ) : (
             <>
               <div className="space-y-1">
-                <label htmlFor="site-seo-title" className="text-sm font-medium">Título padrão do site</label>
+                <label htmlFor="site-seo-title" className="text-sm font-medium">Meta title da Home</label>
                 <Input
                   id="site-seo-title"
                   maxLength={160}
@@ -931,10 +947,10 @@ export default function SettingsAdmin() {
                   onChange={(event) => setSiteSeo({ ...siteSeo, title: event.target.value })}
                   placeholder="Passeios e Transfers em Fortaleza e Região"
                 />
-                <p className="text-xs text-muted-foreground">Até 160 caracteres. As páginas com título próprio não são alteradas.</p>
+                <p className="text-xs text-muted-foreground">Até 160 caracteres. Não altera o H1 nem o título visível da Home.</p>
               </div>
               <div className="space-y-1">
-                <label htmlFor="site-seo-description" className="text-sm font-medium">Descrição padrão</label>
+                <label htmlFor="site-seo-description" className="text-sm font-medium">Meta description da Home</label>
                 <textarea
                   id="site-seo-description"
                   maxLength={320}
@@ -944,7 +960,7 @@ export default function SettingsAdmin() {
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   placeholder="Resumo do site exibido nos resultados de busca."
                 />
-                <p className="text-xs text-muted-foreground">Até 320 caracteres. Páginas com descrição própria mantêm seu texto.</p>
+                <p className="text-xs text-muted-foreground">Até 320 caracteres. Não altera o texto de introdução visível na Home.</p>
               </div>
               <div className="space-y-1">
                 <label htmlFor="site-seo-keywords" className="text-sm font-medium">Palavras-chave</label>
@@ -962,16 +978,17 @@ export default function SettingsAdmin() {
                   currentImage={siteSeo.ogImage}
                   currentAlt={siteSeo.ogImageAlt}
                   label=""
+                  onUploadingChange={setSiteSeoImageUploading}
                   onImageUpload={(url, alt) => setSiteSeo((current) => ({ ...current, ogImage: url, ogImageAlt: alt || current.ogImageAlt }))}
                   onAltChange={(ogImageAlt) => setSiteSeo((current) => ({ ...current, ogImageAlt }))}
                 />
                 <p className="text-xs text-muted-foreground">Imagem horizontal recomendada: 1200 × 630 px. O texto ALT também será usado nos metadados de compartilhamento.</p>
               </div>
               <div className="flex flex-wrap gap-3 border-t border-gray-200 pt-4">
-                <Button type="button" onClick={handleSaveSiteSeo} disabled={siteSeoSaving}>
-                  {siteSeoSaving ? "Salvando..." : "Salvar metadados"}
+                <Button type="button" onClick={handleSaveSiteSeo} disabled={siteSeoSaving || siteSeoImageUploading}>
+                  {siteSeoSaving ? "Salvando..." : siteSeoImageUploading ? "Enviando imagem..." : "Salvar metadados"}
                 </Button>
-                <Button type="button" variant="outline" onClick={() => void fetchSiteSeo()} disabled={siteSeoSaving}>
+                <Button type="button" variant="outline" onClick={() => void fetchSiteSeo()} disabled={siteSeoSaving || siteSeoImageUploading}>
                   Descartar alterações
                 </Button>
               </div>
@@ -980,6 +997,7 @@ export default function SettingsAdmin() {
           <nav aria-label="SEO específico por página" className="flex flex-wrap gap-2 border-t pt-4">
             <span className="w-full text-sm font-medium text-gray-700">Ir para o SEO específico de:</span>
             {[
+              ["#seo", "Home"],
               ["#copy-tours", "Passeios"],
               ["#copy-transfers", "Transfers"],
               ["#copy-packages", "Pacotes"],
@@ -1262,14 +1280,14 @@ export default function SettingsAdmin() {
             <div>
               <label className="text-sm font-medium">Crédito de desenvolvimento</label>
               <Input
-                value={settings?.footerDeveloperName || "TURVIA"}
+                value={settings?.footerDeveloperName ?? DEVELOPER_CREDIT_NAME}
                 onChange={(e) => setSettings({ ...settings, footerDeveloperName: e.target.value })}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Link do crédito</label>
+              <label className="text-sm font-medium">Link do crédito (opcional; vazio remove o link)</label>
               <Input
-                value={settings?.footerDeveloperUrl || "https://turvia.com.br"}
+                value={settings?.footerDeveloperUrl ?? DEVELOPER_CREDIT_URL}
                 onChange={(e) => setSettings({ ...settings, footerDeveloperUrl: e.target.value })}
               />
             </div>
@@ -1371,6 +1389,7 @@ export default function SettingsAdmin() {
                     ["whatsapp", "WhatsApp"],
                     ["youtube", "YouTube"],
                     ["twitter", "X (Twitter)"],
+                    ["tiktok", "TikTok"],
                   ].map(([platform, label]) => (
                     <option key={platform} value={platform}>{label}</option>
                   ))}

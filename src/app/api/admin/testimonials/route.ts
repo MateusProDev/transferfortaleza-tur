@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminTestimonialsDb, logAdminTestimonialActivity } from "@/lib/admin-testimonials";
 import {
@@ -13,10 +14,8 @@ export const revalidate = 0;
 const responseHeaders = { "Cache-Control": "private, no-store, max-age=0" };
 
 export async function GET(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   const database = getAdminTestimonialsDb();
   if ("error" in database) {
@@ -45,10 +44,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   const database = getAdminTestimonialsDb();
   if ("error" in database) {

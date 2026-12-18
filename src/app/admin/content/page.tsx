@@ -4,6 +4,7 @@ import ImageUpload from "@/components/ui/ImageUpload";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { clearCachedSettings } from "@/lib/settings-cache";
+import { usePendingImageUploads } from "@/hooks/usePendingImageUploads";
 
 type ContentValue = Record<string, unknown>;
 
@@ -27,13 +28,29 @@ const documentNames: Record<string, string> = {
 };
 
 const editableDocumentIds = new Set(Object.keys(documentNames));
-const hiddenFields = new Set(["id", "createdAt", "updatedAt"]);
+const hiddenFields = new Set([
+  "id",
+  "createdAt",
+  "updatedAt",
+  "reviewsHighlightImageAlt",
+  "homeGoogleReviewsImageAlt",
+  "homeTripAdvisorImageAlt",
+]);
+const fieldLabels: Record<string, string> = {
+  homeGoogleReviewsImage: "Imagem da avaliação Google na Home",
+  homeTripAdvisorImage: "Imagem da avaliação TripAdvisor na Home",
+  reviewsHighlightImage: "Imagem de destaque de avaliações nos passeios e transfers",
+};
 
 function humanize(value: string): string {
   return value
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ")
     .replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function getFieldLabel(value: string): string {
+  return fieldLabels[value] || humanize(value);
 }
 
 function updateAtPath(
@@ -111,6 +128,7 @@ export default function SiteContentAdminPage() {
   const [loadError, setLoadError] = useState("");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [totalDocuments, setTotalDocuments] = useState(0);
+  const { hasPendingUploads, trackUpload } = usePendingImageUploads();
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -211,6 +229,10 @@ export default function SiteContentAdminPage() {
 
   async function saveContent() {
     if (!selectedId || !draft) return;
+    if (hasPendingUploads) {
+      toast.error("Aguarde o envio de todas as imagens terminar.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -284,10 +306,11 @@ export default function SiteContentAdminPage() {
           {label && <legend className="px-1 text-sm font-semibold text-gray-800">{label}</legend>}
           {Object.entries(value as ContentValue).map(([childKey, childValue]) => {
             if (hiddenFields.has(childKey)) return null;
+            const childPath = [...path, childKey];
             return (
               <div key={[...path, childKey].join(".")} className="space-y-1.5">
-                <label className="block text-sm font-medium text-gray-700">{humanize(childKey)}</label>
-                {renderField(humanize(childKey), childValue, [...path, childKey], childKey)}
+                <label className="block text-sm font-medium text-gray-700">{getFieldLabel(childKey)}</label>
+                {renderField(getFieldLabel(childKey), childValue, childPath, childKey)}
               </div>
             );
           })}
@@ -331,6 +354,7 @@ export default function SiteContentAdminPage() {
           currentImage={textValue}
           currentAlt={typeof currentAlt === "string" ? currentAlt : ""}
           label=""
+          onUploadingChange={(uploading) => trackUpload(path.join("."), uploading)}
           onImageUpload={(url, alt) => {
             updateField(path, url);
             if (alt) updateField(altPath, alt);
@@ -442,6 +466,7 @@ export default function SiteContentAdminPage() {
               <select
                 value={selectedId}
                 onChange={(event) => setSelectedId(event.target.value)}
+                disabled={saving || hasPendingUploads}
                 className="rounded-md border border-gray-300 bg-white px-3 py-2"
               >
                 {documents.map((document) => (
@@ -458,10 +483,15 @@ export default function SiteContentAdminPage() {
 
           {draft && (
             <div className="space-y-5">
-              {Object.entries(draft).map(([key, value]) => (
+              {selectedId === "googleReviews" && (
+                <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                  As imagens do Google e do TripAdvisor aparecem na Home. A imagem de destaque de avaliações é usada nas páginas de passeios e transfers.
+                </p>
+              )}
+              {Object.entries(draft).filter(([key]) => !hiddenFields.has(key)).map(([key, value]) => (
                 <div key={key} className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-800">{humanize(key)}</label>
-                  {renderField(humanize(key), value, [key], key)}
+                  <label className="block text-sm font-semibold text-gray-800">{getFieldLabel(key)}</label>
+                  {renderField(getFieldLabel(key), value, [key], key)}
                 </div>
               ))}
             </div>
@@ -471,7 +501,7 @@ export default function SiteContentAdminPage() {
             <button
               type="button"
               onClick={() => setDraft(selectedDocument ? structuredClone(selectedDocument.data) : null)}
-              disabled={saving}
+              disabled={saving || hasPendingUploads}
               className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               Descartar alterações
@@ -479,10 +509,10 @@ export default function SiteContentAdminPage() {
             <button
               type="button"
               onClick={saveContent}
-              disabled={saving || !draft}
+              disabled={saving || hasPendingUploads || !draft}
               className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
             >
-              {saving ? "Salvando..." : "Salvar seção"}
+              {saving ? "Salvando..." : hasPendingUploads ? "Enviando imagens..." : "Salvar seção"}
             </button>
           </div>
         </>

@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { adminBannerService } from "@/lib/admin-firestore-services";
@@ -31,10 +32,8 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   try {
     const body = await request.json();
@@ -56,10 +55,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   try {
     await adminBannerService.delete(params.id);

@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAnalytics, isSupported } from 'firebase/analytics';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, sendPasswordResetEmail, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -63,6 +63,24 @@ export async function signInWithEmail(email: string, password: string) {
   return result.user;
 }
 
+export async function sendAdminPasswordReset(email: string) {
+  if (!auth) {
+    throw new Error('Firebase Auth não está configurado. Verifique as variáveis NEXT_PUBLIC_FIREBASE_*');
+  }
+
+  const continueUrl = typeof window === 'undefined'
+    ? undefined
+    : new URL('/login', window.location.origin).toString();
+
+  await sendPasswordResetEmail(
+    auth,
+    email.trim().toLowerCase(),
+    continueUrl
+      ? { url: continueUrl, handleCodeInApp: false }
+      : undefined,
+  );
+}
+
 export async function logoutAdmin() {
   if (!auth) return;
   await signOut(auth);
@@ -83,5 +101,32 @@ export async function getCurrentAdminIdToken(forceRefresh = false) {
 }
 
 export async function getFreshAdminIdToken() {
-  return getCurrentAdminIdToken(true);
+  const firebaseAuth = auth;
+  if (!firebaseAuth) return null;
+
+  let user = firebaseAuth.currentUser;
+  if (!user) {
+    user = await new Promise<User | null>((resolve, reject) => {
+      let completed = false;
+      let unsubscribe: () => void = () => {};
+      const finish = (value: User | null) => {
+        completed = true;
+        unsubscribe();
+        resolve(value);
+      };
+
+      unsubscribe = onAuthStateChanged(
+        firebaseAuth,
+        finish,
+        (error) => {
+          completed = true;
+          unsubscribe();
+          reject(error);
+        },
+      );
+      if (completed) unsubscribe();
+    });
+  }
+
+  return user ? user.getIdToken(true) : null;
 }

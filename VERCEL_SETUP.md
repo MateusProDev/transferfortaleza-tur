@@ -69,7 +69,7 @@ Essas variáveis já devem estar configuradas se o projeto está funcionando:
 - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
-- `ADMIN_EMAILS` (e-mails autorizados, separados por vírgula; variável somente do servidor)
+- `ADMIN_EMAILS=mateusprodev@gmail.com,contato@transferfortalezatur.com.br` (únicos e-mails autorizados; variável somente do servidor)
 - `FIREBASE_ADMIN_SDK` (JSON completo da conta de serviço Firebase Admin; variável somente do servidor)
 
 As duas últimas variáveis são necessárias para o login administrativo e para
@@ -79,12 +79,54 @@ esse conteúdo ao Git, ao navegador ou a conversas. Como alternativa, configure
 `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` no
 servidor. Use credenciais do mesmo projeto indicado por
 `NEXT_PUBLIC_FIREBASE_PROJECT_ID`.
+Mantenha `ADMIN_EMAILS` com exatamente os dois endereços acima; não use
+`NEXT_PUBLIC_ADMIN_EMAILS` como substituto. Depois de salvar, faça um novo
+deploy. As contas também precisam existir no Firebase Authentication.
 
 ### Cloudinary
 - `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`
 - `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
+
+## 📅 Sistema de reservas
+
+As solicitações são gravadas pelo servidor na coleção Firestore `reservas`.
+O cliente informa no formulário o valor da cotação recebida pelo WhatsApp; a
+agência pode conferir ou corrigir esse valor no painel. O formulário não cobra
+nem confirma automaticamente um pagamento. Forma e recebimento são registrados
+manualmente no painel. As rotas administrativas exigem uma sessão Firebase válida e um
+e-mail permitido em `ADMIN_EMAILS`.
+
+Configure na Vercel:
+
+| Variável | Obrigatória | Finalidade |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Sim | URL pública do site, usada nos links dos e-mails e do painel |
+| `NEXT_PUBLIC_BOOKING_MIN_HOURS` | Não | Antecedência mínima; padrão `24`, intervalo permitido `0` a `720` |
+| `NEXT_PUBLIC_AGENCY_TIMEZONE` | Não | Fuso horário para interpretar datas digitadas; padrão `America/Fortaleza` |
+| `SMTP_HOST` | Para e-mails | Host do provedor SMTP |
+| `SMTP_PORT` | Para e-mails | Porta SMTP; `465` usa TLS direto |
+| `SMTP_USER` | Para e-mails | Usuário SMTP |
+| `SMTP_PASS` | Para e-mails | Senha SMTP; mantenha somente como variável criptografada |
+| `AGENCY_FROM` | Não | Remetente; se omitido, usa `SMTP_USER` |
+| `AGENCY_REPLY_TO` | Não | Endereço de resposta; se omitido, usa `AGENCY_EMAIL` |
+| `AGENCY_EMAIL` | Recomendado | E-mail de contato e destinatário de notificação alternativo |
+| `AGENCY_NOTIFICATION_EMAIL` | Para e-mails | Destinatário das novas solicitações; se omitido, usa `AGENCY_EMAIL` |
+| `AGENCY_BRAND` | Não | Nome da agência nos e-mails e vouchers |
+| `AGENCY_PHONE_DISPLAY` | Não | Telefone exibido nos e-mails e vouchers |
+| `AGENCY_PHONE_WHATS` | Recomendado | WhatsApp da agência, com DDI e DDD, somente números |
+
+Ao enviar uma solicitação, a agência recebe um aviso e o cliente recebe um
+comprovante pendente com o voucher. Quando a agência alterar o status para
+**Confirmada** no painel, o cliente recebe outro e-mail com o voucher atualizado
+para confirmar o serviço. A confirmação do serviço não registra pagamento.
+O envio de e-mails é opcional: sem SMTP ou destinatário configurado, a
+solicitação ainda é gravada e o voucher pendente pode ser baixado no site.
+Configure as variáveis SMTP como **Production** e, se for validar em preview,
+também nesse ambiente. Depois de salvar alterações, faça um novo deploy.
+Nunca coloque senha SMTP, chave Firebase Admin ou credenciais privadas em
+variáveis `NEXT_PUBLIC_*`.
 
 ## 📋 Como Configurar na Vercel
 

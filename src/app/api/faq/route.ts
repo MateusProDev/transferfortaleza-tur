@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { adminFaqService } from "@/lib/admin-firestore-services";
 import { getCachedFaqItems, invalidatePublicDataCache } from "@/lib/public-data-cache";
@@ -18,10 +19,8 @@ export async function GET() {
 
 // POST /api/faq - Create FAQ item
 export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   try {
     const body = await request.json();

@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
+import { getFreshAdminIdToken } from "@/lib/firebase/client";
 
 interface DashboardStats {
   banners: number;
   tours: number;
   transfers: number;
+  reservations: number;
   testimonials: number;
   blogPosts: number;
   faqItems: number;
@@ -75,6 +77,7 @@ export default function AdminDashboard() {
     banners: 0,
     tours: 0,
     transfers: 0,
+    reservations: 0,
     testimonials: 0,
     blogPosts: 0,
     faqItems: 0,
@@ -109,6 +112,20 @@ export default function AdminDashboard() {
         }
         const activityData = await activityResponse.json();
         setActivities(Array.isArray(activityData) ? activityData : []);
+
+        const adminToken = await getFreshAdminIdToken();
+        if (adminToken) {
+          const reservationsResponse = await fetch("/api/admin/reservas", {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          });
+          if (reservationsResponse.ok) {
+            const reservationData = await reservationsResponse.json();
+            setStats((current) => ({
+              ...current,
+              reservations: Number(reservationData.summary?.total) || 0,
+            }));
+          }
+        }
       } catch (error) {
         console.error("Error loading dashboard:", error);
       }
@@ -135,6 +152,7 @@ export default function AdminDashboard() {
           <StatCard title="Banners da página inicial" value={stats.banners} link="/admin/banners" />
           <StatCard title="Passeios" value={stats.tours} link="/admin/tours" />
           <StatCard title="Transfers" value={stats.transfers} link="/admin/transfers" />
+          <StatCard title="Reservas" value={stats.reservations} link="/admin/reservas" />
           <StatCard title="Depoimentos" value={stats.testimonials} link="/admin/testimonials" />
           <StatCard title="Artigos do blog" value={stats.blogPosts} link="/admin/blog" />
           <StatCard title="Perguntas frequentes (FAQ)" value={stats.faqItems} link="/admin/faq" />

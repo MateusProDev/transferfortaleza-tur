@@ -1,12 +1,11 @@
+import { requireAdminSession } from "@/lib/admin-api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 
 // POST /api/cloudinary/delete - Delete image from Cloudinary
 export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
+  const authResult = await requireAdminSession(request);
+  if (authResult instanceof NextResponse) return authResult;
 
   try {
     const { publicId } = await request.json();

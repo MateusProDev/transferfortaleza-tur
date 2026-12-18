@@ -15,6 +15,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import PackageLocationField from "@/components/admin/PackageLocationField";
 import { getAdminApiError } from "@/lib/admin-api-client";
 import { getTourCreateValidationError } from "@/lib/catalog-validation";
+import { usePendingImageUploads } from "@/hooks/usePendingImageUploads";
+import CatalogSeoFields from "@/components/admin/CatalogSeoFields";
 
 // Função para gerar slug amigável
 function generateSlug(text: string): string {
@@ -32,11 +34,12 @@ export default function NewTour() {
   const router = useRouter();
   const { data: tours, refetch } = useTours(false);
   const [loading, setLoading] = useState(false);
-  const [uploadingMainImage, setUploadingMainImage] = useState(false);
+  const { hasPendingUploads, trackUpload } = usePendingImageUploads();
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
     description: "",
+    seo: { title: "", description: "" },
     longDescription: "",
     location: "",
     duration: "",
@@ -55,15 +58,17 @@ export default function NewTour() {
 
   // Gera slug automaticamente quando o nome é alterado
   useEffect(() => {
-    if (formData.name && !formData.slug) {
-      setFormData({ ...formData, slug: generateSlug(formData.name) });
+    if (formData.name) {
+      setFormData((current) => current.slug
+        ? current
+        : { ...current, slug: generateSlug(current.name) });
     }
   }, [formData.name]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (uploadingMainImage) {
-      toast.error("Aguarde o envio da imagem principal terminar.");
+    if (hasPendingUploads) {
+      toast.error("Aguarde o envio de todas as imagens terminar.");
       return;
     }
     const validationError = getTourCreateValidationError(formData);
@@ -145,6 +150,10 @@ export default function NewTour() {
                 rows={4}
               />
             </div>
+            <CatalogSeoFields
+              value={formData.seo}
+              onChange={(seo) => setFormData((current) => ({ ...current, seo }))}
+            />
             <div>
               <label className="block text-sm font-medium mb-2">Descrição completa</label>
               <RichTextEditor
@@ -194,14 +203,15 @@ export default function NewTour() {
               currentImage={formData.mainImageUrl}
               currentAlt={formData.mainImageAlt}
               banner
-              onUploadingChange={setUploadingMainImage}
+              onUploadingChange={(uploading) => trackUpload("main", uploading)}
               onImageUpload={(url, alt) => setFormData((current) => ({ ...current, mainImageUrl: url, mainImageAlt: alt || current.mainImageAlt }))}
               onAltChange={(mainImageAlt) => setFormData((current) => ({ ...current, mainImageAlt }))}
             />
             <ImageGalleryUpload
               label="Imagens adicionais"
               images={formData.galleryImages}
-              onImagesChange={(galleryImages) => setFormData({ ...formData, galleryImages })}
+              onImagesChange={(galleryImages) => setFormData((current) => ({ ...current, galleryImages }))}
+              onUploadingChange={(index, uploading) => trackUpload(`gallery-${index}`, uploading)}
             />
             <div>
               <label className="block text-sm font-medium mb-2">Itens incluídos (separados por vírgula)</label>
@@ -304,8 +314,8 @@ export default function NewTour() {
               <label className="text-sm font-medium">Destaque na página inicial</label>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" disabled={loading || uploadingMainImage}>
-                {loading ? "Criando..." : uploadingMainImage ? "Enviando imagem..." : "Criar Passeio"}
+              <Button type="submit" disabled={loading || hasPendingUploads}>
+                {loading ? "Criando..." : hasPendingUploads ? "Enviando imagens..." : "Criar Passeio"}
               </Button>
               <Button
                 type="button"

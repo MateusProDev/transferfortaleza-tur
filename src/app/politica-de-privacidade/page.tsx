@@ -85,6 +85,15 @@ export default async function PrivacyPolicyPage() {
             {isCopyFieldEnabled(copy, "section5Title") && <EditableHeading level={getHeadingLevel(copy, "section5Title", "h2")} className="mb-2 text-xl font-semibold text-slate-900">{copy?.section5Title || '5. Contato'}</EditableHeading>}
             {isCopyFieldEnabled(copy, "section5Body") && <p>{copy?.section5Body || 'Para dúvidas ou solicitações relacionadas a privacidade e dados pessoais, entre em contato pelos canais disponíveis na página de contato da Transfer Fortaleza Tur.'}</p>}
           </section>}
+          <section>
+            <h2 className="mb-2 text-xl font-semibold text-slate-900">Dados enviados em solicitações de reserva</h2>
+            <p>
+              Para analisar e atender uma solicitação, a agência recebe os dados de contato do responsável, as informações dos passageiros fornecidas no formulário, os detalhes de datas, horários, voos e endereços, além de observações. Esses dados são armazenados no Firebase e podem ser enviados por e-mail ao cliente e à agência quando as notificações estiverem configuradas. A equipe pode registrar manualmente no painel o valor e a situação do pagamento combinados pelo WhatsApp; o site não processa cobranças.
+            </p>
+            <p className="mt-3">
+              As informações são usadas para revisar a solicitação, organizar o atendimento e emitir o voucher. O acesso administrativo é restrito aos e-mails autorizados pela agência. Para solicitar acesso, correção ou exclusão dos dados, entre em contato pelos canais oficiais da Transfer Fortaleza Tur.
+            </p>
+          </section>
         </div>
       </article>
       <a

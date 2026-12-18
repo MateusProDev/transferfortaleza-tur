@@ -205,7 +205,9 @@ export default function HomeConfiguredSections({
               {serviceItems.map((service, index) => {
                 const title = text(service.title);
                 const image = text(service.image);
-                const link = text(service.link) || whatsappHref(whatsappNumber, `Olá! Gostaria de saber mais sobre ${title}.`);
+                const link = text(service.link);
+                const linkTarget = /^https?:\/\//i.test(link) ? "_blank" : undefined;
+                const linkRel = linkTarget ? "noopener noreferrer" : undefined;
                 const serviceId = text(service.id) || `service-${index}`;
                 const isExpanded = expandedServices.has(serviceId);
                 return (
@@ -214,27 +216,25 @@ export default function HomeConfiguredSections({
                     className="group overflow-hidden rounded-xl border border-gray-100 bg-gray-50 shadow-sm transition-transform hover:scale-105 hover:shadow-md"
                     style={service.color ? { borderTopColor: String(service.color), borderTopWidth: 4 } : undefined}
                   >
-                    <a
-                      href={link}
-                      target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
-                      rel={/^https?:\/\//i.test(link) ? "noopener noreferrer" : undefined}
-                      className="block"
-                    >
-                      {image && (
+                    {image && (link ? (
+                      <a href={link} target={linkTarget} rel={linkRel} className="block">
                         <div className="relative h-48">
                           <Image src={image} alt={text(service.alt) || title} fill unoptimized={!shouldOptimizeImage(image)} sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover" />
                         </div>
-                      )}
-                    </a>
-                    <div className="p-5 flex flex-col h-full">
-                      <a
-                        href={link}
-                        target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
-                        rel={/^https?:\/\//i.test(link) ? "noopener noreferrer" : undefined}
-                        className="mb-2 block"
-                      >
-                        <h3 className="text-xl font-semibold text-gray-900 group-hover:text-primary-700 transition-colors">{title}</h3>
                       </a>
+                    ) : (
+                      <div className="relative h-48">
+                        <Image src={image} alt={text(service.alt) || title} fill unoptimized={!shouldOptimizeImage(image)} sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover" />
+                      </div>
+                    ))}
+                    <div className="p-5 flex flex-col h-full">
+                      {link ? (
+                        <a href={link} target={linkTarget} rel={linkRel} className="mb-2 block">
+                          <h3 className="text-xl font-semibold text-gray-900 group-hover:text-primary-700 transition-colors">{title}</h3>
+                        </a>
+                      ) : (
+                        <h3 className="mb-2 text-xl font-semibold text-gray-900">{title}</h3>
+                      )}
                       {text(service.description) && (
                         <div className="mb-4">
                           <p className={`text-gray-600 min-h-[40px] ${isExpanded ? '' : 'line-clamp-2'}`}>{text(service.description)}</p>
@@ -257,15 +257,17 @@ export default function HomeConfiguredSections({
                           </button>
                         </div>
                       )}
-                      <a
-                        href={link}
-                        target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
-                        rel={/^https?:\/\//i.test(link) ? "noopener noreferrer" : undefined}
-                        className="mt-auto font-semibold text-primary-800 hover:text-primary-950 transition-colors"
-                      >
-                        {text(service.linkText)
-                          || `${text(copy?.serviceLinkTextPrefix) || "Saiba mais sobre"} ${title}`}
-                      </a>
+                      {link && (
+                        <a
+                          href={link}
+                          target={linkTarget}
+                          rel={linkRel}
+                          className="mt-auto font-semibold text-primary-800 hover:text-primary-950 transition-colors"
+                        >
+                          {text(service.linkText)
+                            || `${text(copy?.serviceLinkTextPrefix) || "Saiba mais sobre"} ${title}`}
+                        </a>
+                      )}
                     </div>
                   </div>
                 );

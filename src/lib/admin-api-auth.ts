@@ -6,20 +6,11 @@ export interface AdminIdentity {
 }
 
 function getAllowedAdminEmails(): Set<string> {
-  const envEmails = process.env.ADMIN_EMAILS || process.env.NEXT_PUBLIC_ADMIN_EMAILS || "";
+  const envEmails = process.env.ADMIN_EMAILS || "";
   const emailList = envEmails
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-
-  // Fallback hardcoded emails for development/testing
-  if (emailList.length === 0) {
-    console.warn("ADMIN_EMAILS not configured, using fallback emails");
-    return new Set([
-      "maiatur000@gmail.com",
-      "mateusprodev@gmail.com",
-    ]);
-  }
 
   return new Set(emailList);
 }
@@ -27,12 +18,11 @@ function getAllowedAdminEmails(): Set<string> {
 export { getAllowedAdminEmails };
 
 export function isAllowedAdminEmail(email: string | undefined): email is string {
-  return Boolean(email && getAllowedAdminEmails().has(email.toLowerCase()));
+  return Boolean(email && getAllowedAdminEmails().has(email.trim().toLowerCase()));
 }
 
 export function isAdminAllowlistConfigured(): boolean {
-  // Always return true since we have fallback emails
-  return true;
+  return getAllowedAdminEmails().size > 0;
 }
 
 export async function requireAdminSession(
@@ -49,13 +39,20 @@ export async function requireAdminSession(
   }
 
   const sessionCookie = request.cookies.get("authToken")?.value;
-  if (!sessionCookie) {
+  const authorization = request.headers.get("authorization") || "";
+  const bearerToken = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : "";
+  const token = bearerToken || sessionCookie;
+  if (!token) {
     return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   }
 
   try {
-    const decoded = await auth.verifySessionCookie(sessionCookie, true);
-    const email = decoded.email?.toLowerCase();
+    const decoded = bearerToken
+      ? await auth.verifyIdToken(token, true)
+      : await auth.verifySessionCookie(token, true);
+    const email = decoded.email?.trim().toLowerCase();
     if (!email || !allowedEmails.has(email)) {
       return NextResponse.json({ error: "Acesso administrativo negado." }, { status: 403 });
     }

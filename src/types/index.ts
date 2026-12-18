@@ -28,6 +28,7 @@ export interface Tour {
   name: string;
   description: string;
   longDescription?: string;
+  seo?: CatalogSeo;
   mainImageUrl: string;
   mainImageAlt: string;
   galleryImages: GalleryImage[];
@@ -44,6 +45,11 @@ export interface Tour {
 export interface TourFAQ {
   question: string;
   answer: string;
+}
+
+export interface CatalogSeo {
+  title: string;
+  description: string;
 }
 
 export interface GalleryImage {
@@ -64,6 +70,7 @@ export interface Transfer {
   name: string;
   description: string;
   longDescription?: string;
+  seo?: CatalogSeo;
   imageUrl: string;
   imageAlt: string;
   galleryImages?: GalleryImage[];
@@ -347,7 +354,7 @@ export interface FooterLink {
 
 export interface SocialLink {
   id: string;
-  platform: "facebook" | "instagram" | "whatsapp" | "youtube" | "twitter";
+  platform: "facebook" | "instagram" | "whatsapp" | "youtube" | "twitter" | "tiktok";
   url: string;
   icon?: string;
 }

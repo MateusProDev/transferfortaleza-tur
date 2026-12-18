@@ -22,6 +22,7 @@ import PackageLocationMap from "@/components/public/PackageLocationMap";
 import PackageReviewHighlights from "@/components/public/PackageReviewHighlights";
 import WhatsAppConversionLink from "@/components/public/WhatsAppConversionLink";
 import { normalizeBrazilianPhone } from "@/lib/phone";
+import { getTourSeoMetadata } from "@/lib/catalog-seo";
 
 interface PageProps {
   params: { slug: string };
@@ -60,15 +61,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  // SEO: Title otimizado (até 60 caracteres)
-  const title = tour.name.length > 50 ? tour.name.substring(0, 50) + "..." : tour.name;
-
-  // SEO: Description persuasiva com CTA (até 160 caracteres)
-  const description = tour.description
-    ? tour.description.length > 140
-      ? tour.description.substring(0, 140) + "... Reserve agora!"
-      : tour.description + " Reserve agora!"
-    : `Reserve ${tour.name} em Fortaleza. Passeio turístico com guia, transporte inclusivo. Garantia de satisfação. Reserve agora!`;
+  const { title, description } = getTourSeoMetadata(tour);
+  const shareTitle = withBrandSuffix(tour.seo?.title.trim() || tour.name);
 
   // SEO: Keywords baseadas no nome do tour
   const keywords = [
@@ -105,7 +99,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       locale: "pt_BR",
       url: `${baseUrl}/passeios/${params.slug}`,
-      title: withBrandSuffix(tour.name),
+      title: shareTitle,
       description,
       siteName: "Transfer Fortaleza Tur",
       images: [{
@@ -115,7 +109,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: "summary_large_image",
-      title: withBrandSuffix(tour.name),
+      title: shareTitle,
       description,
       images: [image],
     },
