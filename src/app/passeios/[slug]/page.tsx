@@ -134,10 +134,13 @@ export default async function PasseioDetailPage({ params }: PageProps) {
   } catch (error) {
     console.error("Error fetching package Google reviews:", error);
   }
-  const relatedTours = tour.recommendedTourIds?.length
-    ? tour.recommendedTourIds
-        .map((id) => allTours.find((item) => item.id === id))
-        .filter((item): item is Types.Tour => Boolean(item && item.id !== tour.id))
+  const selectedTourIds = Array.isArray(tour.recommendedTourIds) ? tour.recommendedTourIds : [];
+  const relatedTours = selectedTourIds.length
+    ? selectedTourIds
+        .map((id) => allTours.find((item) => item.id === id || item.slug === id))
+        .filter((item, index, items): item is Types.Tour =>
+          Boolean(item && item.id !== tour.id && items.findIndex((candidate) => candidate?.id === item.id) === index),
+        )
         .slice(0, 3)
     : allTours.filter((item) => item.id !== tour.id).slice(0, 3);
   const galleryImages = [

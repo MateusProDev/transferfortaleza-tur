@@ -21,6 +21,7 @@ import EditableHeading, { getHeadingLevel, isCopyFieldEnabled } from "@/componen
 import PackageLocationMap from "@/components/public/PackageLocationMap";
 import PackageReviewHighlights from "@/components/public/PackageReviewHighlights";
 import TourTrustBadges from "@/components/public/TourTrustBadges";
+import RecommendedTransfers from "@/components/public/RecommendedTransfers";
 
 interface PageProps {
   params: { id: string };
@@ -113,7 +114,8 @@ export default async function TransferDetailPage({ params }: PageProps) {
     },
     ...(transfer.galleryImages || []),
   ].filter((image) => image.url);
-  const [faqs, settings] = await Promise.all([
+  const [allTransfers, faqs, settings] = await Promise.all([
+    getCachedTransfers(true),
     getCachedFaqItems().then((items) => items.filter((faq) => faq.active !== false)),
     getCachedSiteSettings(),
   ]);
@@ -128,6 +130,15 @@ export default async function TransferDetailPage({ params }: PageProps) {
     : [];
   const includesItems = Array.isArray(transfer.includesItems) ? transfer.includesItems.filter(Boolean) : [];
   const excludesItems = Array.isArray(transfer.excludesItems) ? transfer.excludesItems.filter(Boolean) : [];
+  const selectedTransferIds = Array.isArray(transfer.recommendedTransferIds) ? transfer.recommendedTransferIds : [];
+  const relatedTransfers = selectedTransferIds.length
+    ? selectedTransferIds
+        .map((id) => allTransfers.find((item) => item.id === id || item.slug === id))
+        .filter((item, index, items): item is Types.Transfer =>
+          Boolean(item && item.id !== transfer.id && items.findIndex((candidate) => candidate?.id === item.id) === index),
+        )
+        .slice(0, 3)
+    : allTransfers.filter((item) => item.id !== transfer.id).slice(0, 3);
   const whatsappNumber = normalizeBrazilianPhone(settings?.whatsappConfig?.number || "558596748958");
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Olá, gostaria de saber mais sobre o transfer: ${transfer.name}`)}`;
 
@@ -294,6 +305,13 @@ export default async function TransferDetailPage({ params }: PageProps) {
           titleEnabled={isCopyFieldEnabled(settings?.pageCopy?.transferDetails, "faqTitle")}
         />
       ))}
+
+      {isCopyFieldEnabled(settings?.pageCopy?.transferDetails, "relatedSection") && (
+        <RecommendedTransfers
+          transfers={relatedTransfers}
+          copy={settings?.pageCopy?.transferDetails}
+        />
+      )}
 
       <Footer />
     </main>

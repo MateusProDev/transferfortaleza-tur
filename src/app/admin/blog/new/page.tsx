@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import ImageUpload from "@/components/ui/ImageUpload";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 
 export default function NewBlogPost() {
   const router = useRouter();
@@ -49,6 +50,10 @@ export default function NewBlogPost() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.content.trim()) {
+      toast.error("Preencha o conteúdo do artigo.");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -160,16 +165,11 @@ export default function NewBlogPost() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-2">Conteúdo</label>
-              <textarea
+              <RichTextEditor
+                label="Conteúdo do artigo"
                 value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                required
-                className="w-full px-3 py-2 border rounded"
-                rows={10}
+                onChange={(content) => setFormData((current) => ({ ...current, content }))}
               />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Pode usar Markdown para títulos, subtítulos, listas e links.
-              </p>
             </div>
             <ImageUpload
               label="Imagem do Post"

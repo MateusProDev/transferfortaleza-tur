@@ -197,4 +197,7 @@ export function invalidatePublicDataCache(
 export function revalidateCatalogPages() {
   invalidatePublicDataCache("catalog");
   revalidatePath("/", "layout");
+  revalidatePath("/passeios/[slug]", "page");
+  revalidatePath("/transfers/[slug]", "page");
+  revalidatePath("/transfer/[id]", "page");
 }

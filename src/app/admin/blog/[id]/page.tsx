@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useRouter, useParams } from "next/navigation";
 import toast from "react-hot-toast";
 import ImageUpload from "@/components/ui/ImageUpload";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 
 export default function EditBlogPost() {
   const router = useRouter();
@@ -62,6 +63,10 @@ export default function EditBlogPost() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.content.trim()) {
+      toast.error("Preencha o conteúdo do artigo.");
+      return;
+    }
     setSaving(true);
 
     try {
@@ -210,16 +215,11 @@ export default function EditBlogPost() {
           <CardContent className="space-y-4">
             <div>
               <label className="text-sm font-medium mb-2 block">Conteúdo</label>
-              <textarea
-                required
+              <RichTextEditor
+                label="Conteúdo do artigo"
                 value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600 min-h-[300px]"
-                placeholder="Escreva o conteúdo do artigo aqui..."
+                onChange={(content) => setFormData((current) => ({ ...current, content }))}
               />
-              <p className="text-xs text-muted-foreground">
-                Pode usar Markdown para títulos, subtítulos, listas e links.
-              </p>
             </div>
 
             <div className="flex items-center space-x-2">
